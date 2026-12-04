@@ -2366,12 +2366,6 @@ def admin_health():
         if not ok:
             issues.append({"key": "RENDER_API_KEY", "level": "error", "message": err})
 
-    github_key = get_admin_secret("GITHUB_TOKEN")
-    if github_key:
-        ok, err = validate_github_token(github_key)
-        if not ok:
-            issues.append({"key": "GITHUB_TOKEN", "level": "error", "message": err})
-
     return jsonify({"success": True, "healthy": len(issues) == 0, "issues": issues})
 
 
