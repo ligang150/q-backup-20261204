@@ -2001,12 +2001,21 @@ def update_order(row_index):
             original_tonnage_str=original_tonnage if has_original_queue else None
         )
 
-        # 验证排队日期 >= 可发货日期
+        # 验证排队日期 >= 可发货日期（分场景）
+        # 场景1：原 queueDate 已有有效日期 且 新 queueDate >= 原 queueDate（往后改）→ 跳过校验
+        # 场景2：其他情况（原 queueDate 为空/非日期，或往前改）→ 校验 queue_date >= 可发货日期
         if calc_date_for_update and is_date_string(calc_date_for_update) and queue_date and is_date_string(queue_date):
             from datetime import datetime
             calc_d = datetime.strptime(calc_date_for_update, "%Y-%m-%d").date()
             queue_d = datetime.strptime(queue_date, "%Y-%m-%d").date()
-            if queue_d < calc_d:
+            original_d = None
+            if is_date_string(original_queue_date):
+                try:
+                    original_d = datetime.strptime(str(original_queue_date).strip(), "%Y-%m-%d").date()
+                except ValueError:
+                    original_d = None
+            moving_later = original_d is not None and queue_d >= original_d
+            if not moving_later and queue_d < calc_d:
                 return jsonify({"success": False, "error": f"排队日期不能早于可发货日期（{calc_date_for_update}）"})
 
         resp = write_order_row(
